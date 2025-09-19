@@ -75,7 +75,7 @@ namespace Grocery.App.ViewModels
 				0,                  // Id
 				GroceryList.Id,     // GroceryListId
 				product.Id,         // ProductId
-				1                   // aantal (pas aan naar jouw model)
+				1                  
 			);
 
 			_groceryListItemsService.Add(newItem);
@@ -90,7 +90,5 @@ namespace Grocery.App.ViewModels
 			// Lijst opnieuw laden
 			OnGroceryListChanged(GroceryList);
 		}
-
-
 	}
 }
