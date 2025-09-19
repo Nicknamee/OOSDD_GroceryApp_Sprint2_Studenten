@@ -32,15 +32,29 @@ namespace Grocery.App.ViewModels
             GetAvailableProducts();
         }
 
-        private void GetAvailableProducts()
-        {
-            //Maak de lijst AvailableProducts leeg
-            //Haal de lijst met producten op
-            //Controleer of het product al op de boodschappenlijst staat, zo niet zet het in de AvailableProducts lijst
-            //Houdt rekening met de voorraad (als die nul is kun je het niet meer aanbieden).            
-        }
+		private void GetAvailableProducts()
+		{
+			// Maak de lijst AvailableProducts leeg
+			AvailableProducts.Clear();
 
-        partial void OnGroceryListChanged(GroceryList value)
+			// Haal de lijst met producten op
+			var allProducts = _productService.GetAll();
+
+			// Controleer of het product al op de boodschappenlijst staat
+			foreach (var product in allProducts)
+			{
+				bool alreadyInList = MyGroceryListItems.Any(item => item.ProductId == product.Id);
+
+				// Alleen toevoegen als het product nog niet in de lijst staat en voorraad > 0
+				if (!alreadyInList && product.Stock > 0)
+				{
+					AvailableProducts.Add(product);
+				}
+			}
+		}
+
+
+		partial void OnGroceryListChanged(GroceryList value)
         {
             Load(value.Id);
         }
@@ -51,15 +65,32 @@ namespace Grocery.App.ViewModels
             Dictionary<string, object> paramater = new() { { nameof(GroceryList), GroceryList } };
             await Shell.Current.GoToAsync($"{nameof(ChangeColorView)}?Name={GroceryList.Name}", true, paramater);
         }
-        [RelayCommand]
-        public void AddProduct(Product product)
-        {
-            //Controleer of het product bestaat en dat de Id > 0
-            //Maak een GroceryListItem met Id 0 en vul de juiste productid en grocerylistid
-            //Voeg het GroceryListItem toe aan de dataset middels de _groceryListItemsService
-            //Werk de voorraad (Stock) van het product bij en zorg dat deze wordt vastgelegd (middels _productService)
-            //Werk de lijst AvailableProducts bij, want dit product is niet meer beschikbaar
-            //call OnGroceryListChanged(GroceryList);
-        }
-    }
+		[RelayCommand]
+		public void AddProduct(Product product)
+		{
+			if (product == null || product.Id <= 0) return;
+
+			// Maak GroceryListItem via de constructor
+			var newItem = new GroceryListItem(
+				0,                  // Id
+				GroceryList.Id,     // GroceryListId
+				product.Id,         // ProductId
+				1                   // aantal (pas aan naar jouw model)
+			);
+
+			_groceryListItemsService.Add(newItem);
+
+			// Voorraad bijwerken
+			product.Stock -= 1;
+			_productService.Update(product);
+
+			// Beschikbare producten verversen
+			GetAvailableProducts();
+
+			// Lijst opnieuw laden
+			OnGroceryListChanged(GroceryList);
+		}
+
+
+	}
 }
